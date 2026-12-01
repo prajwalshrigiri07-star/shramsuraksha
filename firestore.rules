@@ -1,0 +1,376 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'prajwalshrigiri07@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidWorkerProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.age is int && data.age >= 14 && data.age <= 100 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15 &&
+             data.mobileVerified is bool &&
+             data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+             data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+             data.occupation is string && data.occupation.size() >= 2 && data.occupation.size() <= 80 &&
+             data.employmentType is string && data.employmentType.size() >= 2 && data.employmentType.size() <= 60 &&
+             data.monthlyIncomeInr is int && data.monthlyIncomeInr >= 0 && data.monthlyIncomeInr <= 1000000 &&
+             data.hasAadhaar is bool &&
+             data.hasBankAccount is bool &&
+             data.hasEShram is bool &&
+             data.paysIncomeTax is bool &&
+             data.hasExistingStatutoryCover is bool &&
+             data.preferredLanguage is string && data.preferredLanguage in ['en', 'kn', 'hi'] &&
+             data.privacyConsentAccepted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidApplication(data) {
+      return data.schemeId is string && data.schemeId.size() >= 2 && data.schemeId.size() <= 64 &&
+             data.schemeShortName is string && data.schemeShortName.size() >= 2 && data.schemeShortName.size() <= 40 &&
+             data.status is string && data.status in ['NOT_STARTED', 'APPLICATION_INITIATED', 'SUBMITTED', 'UNDER_VERIFICATION', 'APPROVED', 'REJECTED'] &&
+             data.submissionChannel is string && data.submissionChannel in ['OFFICIAL_PORTAL', 'CSC_CENTRE', 'BANK_BRANCH', 'OTHER'] &&
+             data.referenceNumber is string && data.referenceNumber.size() <= 80 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.appliedDateLabel is string && data.appliedDateLabel.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDocumentItem(data) {
+      return data.docKey is string && data.docKey.size() >= 2 && data.docKey.size() <= 64 &&
+             data.label is string && data.label.size() >= 2 && data.label.size() <= 120 &&
+             data.ready is bool &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReminder(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.schemeShortName is string && data.schemeShortName.size() >= 2 && data.schemeShortName.size() <= 40 &&
+             data.dueDateLabel is string && data.dueDateLabel.size() >= 2 && data.dueDateLabel.size() <= 40 &&
+             data.category is string && data.category in ['PREMIUM_DUE', 'PENSION_CONTRIBUTION', 'APPLICATION_FOLLOWUP', 'DOCUMENT_UPDATE'] &&
+             data.completed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScheme(data) {
+      return data.shortName is string && data.shortName.size() >= 2 && data.shortName.size() <= 40 &&
+             data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 160 &&
+             data.category is string && data.category in ['PENSION', 'LIFE_INSURANCE', 'ACCIDENT_INSURANCE', 'HEALTH_INSURANCE', 'WORKER_WELFARE'] &&
+             data.purpose is string && data.purpose.size() >= 5 && data.purpose.size() <= 1000 &&
+             data.benefitsSummary is string && data.benefitsSummary.size() >= 5 && data.benefitsSummary.size() <= 1000 &&
+             data.premiumOrContribution is string && data.premiumOrContribution.size() >= 2 && data.premiumOrContribution.size() <= 300 &&
+             data.officialPortalUrl is string && data.officialPortalUrl.size() >= 8 && data.officialPortalUrl.size() <= 300 &&
+             data.sourceName is string && data.sourceName.size() >= 3 && data.sourceName.size() <= 200 &&
+             data.lastUpdatedDate is string && data.lastUpdatedDate.size() >= 4 && data.lastUpdatedDate.size() <= 40 &&
+             data.active is bool &&
+             data.minAge is int && data.minAge >= 0 && data.minAge <= 100 &&
+             data.maxAge is int && data.maxAge >= data.minAge && data.maxAge <= 120 &&
+             data.maxMonthlyIncomeInr is int && data.maxMonthlyIncomeInr >= -1 && data.maxMonthlyIncomeInr <= 1000000 &&
+             data.requiresUnorganisedWorker is bool &&
+             data.disqualifyIfIncomeTaxPayer is bool &&
+             data.disqualifyIfExistingStatutoryCover is bool &&
+             data.requiresAadhaar is bool &&
+             data.requiresBankAccount is bool &&
+             data.requiresEShram is bool &&
+             data.verificationNote is string && data.verificationNote.size() <= 500 &&
+             data.requiredDocuments is list && data.requiredDocuments.size() <= 15 &&
+             (data.requiredDocuments.size() == 0 || data.requiredDocuments[0] is string) &&
+             data.applicationSteps is list && data.applicationSteps.size() <= 15 &&
+             (data.applicationSteps.size() == 0 || data.applicationSteps[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() >= 5 && data.body.size() <= 1000 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 50 &&
+             data.schemeShortName is string && data.schemeShortName.size() >= 2 && data.schemeShortName.size() <= 40 &&
+             data.publishedDateLabel is string && data.publishedDateLabel.size() >= 3 && data.publishedDateLabel.size() <= 40 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAssistanceRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.workerName is string && data.workerName.size() >= 2 && data.workerName.size() <= 100 &&
+             data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+             data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+             data.schemeId is string && data.schemeId.size() >= 2 && data.schemeId.size() <= 64 &&
+             data.schemeShortName is string && data.schemeShortName.size() >= 2 && data.schemeShortName.size() <= 40 &&
+             data.preferredLanguage is string && data.preferredLanguage in ['en', 'kn', 'hi'] &&
+             data.issueSummary is string && data.issueSummary.size() >= 5 && data.issueSummary.size() <= 600 &&
+             data.status is string && data.status in ['PENDING', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.adminNote is string && data.adminNote.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Worker Profile (PII isolated to owner + admin read)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'age', 'mobileNumber', 'mobileVerified',
+                         'state', 'district', 'occupation', 'employmentType', 'monthlyIncomeInr',
+                         'hasAadhaar', 'hasBankAccount', 'hasEShram', 'paysIncomeTax',
+                         'hasExistingStatutoryCover', 'preferredLanguage', 'privacyConsentAccepted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'age', 'mobileNumber', 'mobileVerified',
+                         'state', 'district', 'occupation', 'employmentType', 'monthlyIncomeInr',
+                         'hasAadhaar', 'hasBankAccount', 'hasEShram', 'paysIncomeTax',
+                         'hasExistingStatutoryCover', 'preferredLanguage', 'privacyConsentAccepted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWorkerProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidWorkerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'age', 'mobileNumber', 'mobileVerified',
+                         'state', 'district', 'occupation', 'employmentType', 'monthlyIncomeInr',
+                         'hasAadhaar', 'hasBankAccount', 'hasEShram', 'paysIncomeTax',
+                         'hasExistingStatutoryCover', 'preferredLanguage', 'privacyConsentAccepted',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Worker Applications Subcollection
+      match /applications/{applicationId} {
+        allow get: if isOwner(userId) && isValidId(applicationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(applicationId) &&
+                         incoming().keys().hasAll([
+                           'schemeId', 'schemeShortName', 'status', 'submissionChannel',
+                           'referenceNumber', 'notes', 'appliedDateLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'schemeId', 'schemeShortName', 'status', 'submissionChannel',
+                           'referenceNumber', 'notes', 'appliedDateLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidApplication(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(applicationId) &&
+                         isValidApplication(incoming()) &&
+                         incoming().schemeId == existing().schemeId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'schemeShortName', 'status', 'submissionChannel',
+                           'referenceNumber', 'notes', 'appliedDateLabel', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(applicationId);
+      }
+
+      // 3. Worker Document Checklist Subcollection
+      match /documents/{docKey} {
+        allow get: if isOwner(userId) && isValidId(docKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docKey) &&
+                         incoming().docKey == docKey &&
+                         incoming().keys().hasAll(['docKey', 'label', 'ready', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['docKey', 'label', 'ready', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidDocumentItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(docKey) &&
+                         isValidDocumentItem(incoming()) &&
+                         incoming().docKey == existing().docKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'ready', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(docKey);
+      }
+
+      // 4. Worker Reminders Subcollection
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().keys().hasAll(['title', 'schemeShortName', 'dueDateLabel', 'category', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'schemeShortName', 'dueDateLabel', 'category', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidReminder(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         isValidReminder(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'schemeShortName', 'dueDateLabel', 'category', 'completed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+    }
+
+    // 5. Configurable Government Schemes Catalog
+    match /schemes/{schemeId} {
+      allow get: if isSignedIn() && isValidId(schemeId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(schemeId) &&
+                       incoming().keys().hasAll([
+                         'shortName', 'fullName', 'category', 'purpose', 'benefitsSummary',
+                         'premiumOrContribution', 'officialPortalUrl', 'sourceName', 'lastUpdatedDate',
+                         'active', 'minAge', 'maxAge', 'maxMonthlyIncomeInr', 'requiresUnorganisedWorker',
+                         'disqualifyIfIncomeTaxPayer', 'disqualifyIfExistingStatutoryCover',
+                         'requiresAadhaar', 'requiresBankAccount', 'requiresEShram',
+                         'verificationNote', 'requiredDocuments', 'applicationSteps',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'shortName', 'fullName', 'category', 'purpose', 'benefitsSummary',
+                         'premiumOrContribution', 'officialPortalUrl', 'sourceName', 'lastUpdatedDate',
+                         'active', 'minAge', 'maxAge', 'maxMonthlyIncomeInr', 'requiresUnorganisedWorker',
+                         'disqualifyIfIncomeTaxPayer', 'disqualifyIfExistingStatutoryCover',
+                         'requiresAadhaar', 'requiresBankAccount', 'requiresEShram',
+                         'verificationNote', 'requiredDocuments', 'applicationSteps',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidScheme(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(schemeId) &&
+                       isValidScheme(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'shortName', 'fullName', 'category', 'purpose', 'benefitsSummary',
+                         'premiumOrContribution', 'officialPortalUrl', 'sourceName', 'lastUpdatedDate',
+                         'active', 'minAge', 'maxAge', 'maxMonthlyIncomeInr', 'requiresUnorganisedWorker',
+                         'disqualifyIfIncomeTaxPayer', 'disqualifyIfExistingStatutoryCover',
+                         'requiresAadhaar', 'requiresBankAccount', 'requiresEShram',
+                         'verificationNote', 'requiredDocuments', 'applicationSteps',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(schemeId);
+    }
+
+    // 6. Announcements & Alerts
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       incoming().keys().hasAll([
+                         'title', 'body', 'category', 'schemeShortName',
+                         'publishedDateLabel', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'body', 'category', 'schemeShortName',
+                         'publishedDateLabel', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'body', 'category', 'schemeShortName',
+                         'publishedDateLabel', 'active', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    // 7. Enrolment Assistance Requests
+    match /assistance_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().adminNote == '' &&
+                       incoming().keys().hasAll([
+                         'userId', 'workerName', 'state', 'district', 'schemeId', 'schemeShortName',
+                         'preferredLanguage', 'issueSummary', 'status', 'adminNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'workerName', 'state', 'district', 'schemeId', 'schemeShortName',
+                         'preferredLanguage', 'issueSummary', 'status', 'adminNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAssistanceRequest(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidAssistanceRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && existing().status == 'PENDING' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['issueSummary', 'preferredLanguage', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 8. Admin Allowlist (read own status only)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

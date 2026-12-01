@@ -1,0 +1,6 @@
+{
+  "name": "Shram Suraksha",
+  "description": "Government insurance and pension scheme discovery, eligibility checker, enrolment assistant, and AI guide for unorganised-sector workers in India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

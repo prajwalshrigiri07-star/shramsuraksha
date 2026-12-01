@@ -1,0 +1,221 @@
+{
+  "entities": {
+    "WorkerProfile": {
+      "title": "WorkerProfile",
+      "description": "Unorganised-sector worker profile without Aadhaar or bank account numbers (data minimisation).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the worker." },
+        "fullName": { "type": "string" },
+        "age": { "type": "integer" },
+        "mobileNumber": { "type": "string" },
+        "mobileVerified": { "type": "boolean" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "occupation": { "type": "string" },
+        "employmentType": { "type": "string" },
+        "monthlyIncomeInr": { "type": "integer" },
+        "hasAadhaar": { "type": "boolean" },
+        "hasBankAccount": { "type": "boolean" },
+        "hasEShram": { "type": "boolean" },
+        "paysIncomeTax": { "type": "boolean" },
+        "hasExistingStatutoryCover": { "type": "boolean" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "kn", "hi"] },
+        "privacyConsentAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "fullName", "age", "mobileNumber", "mobileVerified",
+        "state", "district", "occupation", "employmentType", "monthlyIncomeInr",
+        "hasAadhaar", "hasBankAccount", "hasEShram", "paysIncomeTax",
+        "hasExistingStatutoryCover", "preferredLanguage", "privacyConsentAccepted",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SchemeApplication": {
+      "title": "SchemeApplication",
+      "description": "Worker's manually tracked government scheme enrolment record.",
+      "type": "object",
+      "properties": {
+        "schemeId": { "type": "string" },
+        "schemeShortName": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["NOT_STARTED", "APPLICATION_INITIATED", "SUBMITTED", "UNDER_VERIFICATION", "APPROVED", "REJECTED"]
+        },
+        "submissionChannel": {
+          "type": "string",
+          "enum": ["OFFICIAL_PORTAL", "CSC_CENTRE", "BANK_BRANCH", "OTHER"]
+        },
+        "referenceNumber": { "type": "string" },
+        "notes": { "type": "string" },
+        "appliedDateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "schemeId", "schemeShortName", "status", "submissionChannel",
+        "referenceNumber", "notes", "appliedDateLabel", "createdAt", "updatedAt"
+      ]
+    },
+    "DocumentChecklistItem": {
+      "title": "DocumentChecklistItem",
+      "description": "Worker document readiness checklist entry.",
+      "type": "object",
+      "properties": {
+        "docKey": { "type": "string" },
+        "label": { "type": "string" },
+        "ready": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docKey", "label", "ready", "notes", "createdAt", "updatedAt"]
+    },
+    "UserReminder": {
+      "title": "UserReminder",
+      "description": "Personal premium, pension, or application follow-up reminder.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "schemeShortName": { "type": "string" },
+        "dueDateLabel": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["PREMIUM_DUE", "PENSION_CONTRIBUTION", "APPLICATION_FOLLOWUP", "DOCUMENT_UPDATE"]
+        },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "schemeShortName", "dueDateLabel", "category", "completed", "createdAt", "updatedAt"]
+    },
+    "GovernmentScheme": {
+      "title": "GovernmentScheme",
+      "description": "Configurable government welfare scheme and eligibility rules.",
+      "type": "object",
+      "properties": {
+        "shortName": { "type": "string" },
+        "fullName": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["PENSION", "LIFE_INSURANCE", "ACCIDENT_INSURANCE", "HEALTH_INSURANCE", "WORKER_WELFARE"]
+        },
+        "purpose": { "type": "string" },
+        "benefitsSummary": { "type": "string" },
+        "premiumOrContribution": { "type": "string" },
+        "officialPortalUrl": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "lastUpdatedDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "minAge": { "type": "integer" },
+        "maxAge": { "type": "integer" },
+        "maxMonthlyIncomeInr": { "type": "integer" },
+        "requiresUnorganisedWorker": { "type": "boolean" },
+        "disqualifyIfIncomeTaxPayer": { "type": "boolean" },
+        "disqualifyIfExistingStatutoryCover": { "type": "boolean" },
+        "requiresAadhaar": { "type": "boolean" },
+        "requiresBankAccount": { "type": "boolean" },
+        "requiresEShram": { "type": "boolean" },
+        "verificationNote": { "type": "string" },
+        "requiredDocuments": { "type": "array" },
+        "applicationSteps": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shortName", "fullName", "category", "purpose", "benefitsSummary",
+        "premiumOrContribution", "officialPortalUrl", "sourceName", "lastUpdatedDate",
+        "active", "minAge", "maxAge", "maxMonthlyIncomeInr", "requiresUnorganisedWorker",
+        "disqualifyIfIncomeTaxPayer", "disqualifyIfExistingStatutoryCover",
+        "requiresAadhaar", "requiresBankAccount", "requiresEShram",
+        "verificationNote", "requiredDocuments", "applicationSteps",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official government scheme announcement or deadline alert.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "schemeShortName": { "type": "string" },
+        "publishedDateLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "schemeShortName", "publishedDateLabel", "active", "createdAt", "updatedAt"]
+    },
+    "AssistanceRequest": {
+      "title": "AssistanceRequest",
+      "description": "Worker request for enrolment or CSC assistance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workerName": { "type": "string" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "schemeId": { "type": "string" },
+        "schemeShortName": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "kn", "hi"] },
+        "issueSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "RESOLVED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "workerName", "state", "district", "schemeId", "schemeShortName",
+        "preferredLanguage", "issueSummary", "status", "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorised administrator marker document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkerProfile" },
+      "description": "Private worker profile owned by userId."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/SchemeApplication" },
+      "description": "Tracked scheme applications owned by userId."
+    },
+    "/users/{userId}/documents/{docKey}": {
+      "schema": { "$ref": "#/entities/DocumentChecklistItem" },
+      "description": "Document readiness checklist items owned by userId."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/UserReminder" },
+      "description": "Personal scheme reminders owned by userId."
+    },
+    "/schemes/{schemeId}": {
+      "schema": { "$ref": "#/entities/GovernmentScheme" },
+      "description": "Configurable government welfare schemes and eligibility rules."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Public announcements and deadline alerts."
+    },
+    "/assistance_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/AssistanceRequest" },
+      "description": "Worker enrolment assistance requests."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorised administrator access list."
+    }
+  }
+}
